@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wykresy – FloraWatch</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --green-dark: #1a3a2a;
+            --green-mid: #2d6a4f;
+            --green-light: #52b788;
+            --green-pale: #b7e4c7;
+            --cream: #f8f4ec;
+            --sand: #e9e0d0;
+            --text: #1a1a1a;
+            --text-muted: #6b6b5e;
+            --accent: #d4a017;
+            --card-bg: rgba(255,255,255,0.85);
+            --shadow: 0 4px 24px rgba(26,58,42,0.10);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--cream);
+            color: var(--text);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse at 10% 0%, rgba(82,183,136,0.18) 0%, transparent 50%),
+                radial-gradient(ellipse at 90% 100%, rgba(45,106,79,0.12) 0%, transparent 50%);
+        }
+
+        header {
+            background: var(--green-dark);
+            padding: 18px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.18);
+        }
+        header .logo {
+            font-family: 'DM Serif Display', serif;
+            color: var(--green-pale);
+            font-size: 1.4rem;
+            letter-spacing: 0.01em;
+        }
+        header .logo span { color: var(--green-light); }
+        header .time-display {
+            color: var(--green-pale);
+            font-size: 0.85rem;
+            font-weight: 300;
+            opacity: 0.8;
+        }
+
+        /* --- Ikony Lucide --- */
+        svg.lucide {
+            display: inline-block;
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
+        .card h2 svg.lucide,
+        .btn svg.lucide {
+            width: 18px;
+            height: 18px;
+        }
+
+        .main-grid {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 36px 24px 60px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .page-title h1 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 2.4rem;
+            color: var(--green-dark);
+            line-height: 1.15;
+        }
+        .page-title p {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin-top: 6px;
+            font-weight: 300;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 28px 28px 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(82,183,136,0.12);
+        }
+        .card h2 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.25rem;
+            color: var(--green-dark);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-line {
+            height: 3px;
+            border-radius: 2px;
+            margin-bottom: 20px;
+        }
+
+        canvas {
+            max-width: 100%;
+            height: 200px !important;
+        }
+
+        /* Przyciski paginacji */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 18px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.18s, transform 0.1s, box-shadow 0.18s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+            background: var(--green-mid);
+            color: #fff;
+        }
+        .btn-primary:hover { background: var(--green-dark); }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--green-light);
+            color: var(--green-mid);
+        }
+        .btn-outline:hover { background: var(--green-pale); }
+        .btn-back {
+            background: transparent;
+            border: 2px solid var(--sand);
+            color: var(--text-muted);
+        }
+        .btn-back:hover { background: var(--sand); color: var(--text); }
+        .btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .page-info {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        @media (max-width: 600px) {
+            header { padding: 14px 20px; }
+            .main-grid { padding: 20px 14px 40px; }
+            .page-title h1 { font-size: 1.7rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">Flora<span>Watch</span></div>
+    <div class="time-display" id="headerTime"></div>
+</header>
+
+<div class="main-grid">
+
+    <div class="nav-bar">
+        <div class="page-title">
+            <h1>Wykresy historyczne</h1>
+            <p>Podgląd danych w czasie</p>
+        </div>
+        <button class="btn btn-back" onclick="window.location.href='/'">
+            <i data-lucide="arrow-left"></i> Powrót
+        </button>
+    </div>
+
+    <!-- Temperatura -->
+    <div class="card">
+        <div class="card-line" style="background: linear-gradient(90deg, #e63946, #ff6b6b);"></div>
+        <h2><i data-lucide="thermometer" style="color:#e63946;"></i> Temperatura</h2>
+        <canvas id="temperatureChart"></canvas>
+    </div>
+
+    <!-- Wilgotność -->
+    <div class="card">
+        <div class="card-line" style="background: linear-gradient(90deg, #4cc9f0, #4895ef);"></div>
+        <h2><i data-lucide="droplets" style="color:#4895ef;"></i> Wilgotność powietrza</h2>
+        <canvas id="humidityChart"></canvas>
+    </div>
+
+    <!-- Nasłonecznienie -->
+    <div class="card">
+        <div class="card-line" style="background: linear-gradient(90deg, #d4a017, #f4c842);"></div>
+        <h2><i data-lucide="sun" style="color:#d4a017;"></i> Nasłonecznienie</h2>
+        <canvas id="lightChart"></canvas>
+    </div>
+
+    <!-- Paginacja -->
+    <div class="pagination">
+        <button class="btn btn-outline" id="prevBtn">
+            <i data-lucide="chevron-left"></i> Starsze
+        </button>
+        <span class="page-info" id="pageInfo">Strona 1</span>
+        <button class="btn btn-outline" id="nextBtn" disabled>
+            Nowsze <i data-lucide="chevron-right"></i>
+        </button>
+        <button class="btn btn-primary" id="refreshBtn">
+            <i data-lucide="refresh-cw"></i> Odśwież
+        </button>
+    </div>
+
+</div>
+
+<script>
+    // --- Zegar ---
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('headerTime').textContent =
+            now.toLocaleDateString('pl-PL', {weekday:'long', day:'numeric', month:'long'}) +
+            ' • ' + now.toLocaleTimeString('pl-PL');
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    lucide.createIcons();
+
+    // --- Wspólne opcje wykresów ---
+    const chartDefaults = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                labels: {
+                    font: { family: 'DM Sans', size: 12 },
+                    color: '#6b6b5e'
+                }
+            }
+        },
+        scales: {
+            x: {
+                ticks: {
+                    font: { family: 'DM Sans', size: 10 },
+                    color: '#6b6b5e',
+                    maxRotation: 30
+                },
+                grid: { color: 'rgba(0,0,0,0.05)' }
+            },
+            y: {
+                ticks: {
+                    font: { family: 'DM Sans', size: 11 },
+                    color: '#6b6b5e'
+                },
+                grid: { color: 'rgba(0,0,0,0.06)' }
+            }
+        }
+    };
+
+    function makeDataset(label, color, bgColor) {
+        return {
+            label,
+            data: [],
+            borderColor: color,
+            backgroundColor: bgColor,
+            borderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: color,
+            fill: true,
+            tension: 0.35
+        };
+    }
+
+    const temperatureChart = new Chart(document.getElementById('temperatureChart'), {
+        type: 'line',
+        data: { labels: [], datasets: [makeDataset('Temperatura (°C)', '#e63946', 'rgba(230,57,70,0.08)')] },
+        options: { ...chartDefaults }
+    });
+
+    const humidityChart = new Chart(document.getElementById('humidityChart'), {
+        type: 'line',
+        data: { labels: [], datasets: [makeDataset('Wilgotność (%)', '#4895ef', 'rgba(72,149,239,0.08)')] },
+        options: { ...chartDefaults }
+    });
+
+    const lightChart = new Chart(document.getElementById('lightChart'), {
+        type: 'line',
+        data: { labels: [], datasets: [makeDataset('Nasłonecznienie (lux)', '#d4a017', 'rgba(212,160,23,0.08)')] },
+        options: { ...chartDefaults }
+    });
+
+    // --- Paginacja ---
+    let currentOffset = 0;
+    const limit = 10;
+    let currentPage = 1;
+
+    function formatLabel(ts) {
+        const d = new Date(ts);
+        return d.toLocaleDateString('pl-PL', {day:'2-digit', month:'2-digit'}) +
+               ' ' + d.toLocaleTimeString('pl-PL', {hour:'2-digit', minute:'2-digit'});
+    }
+
+    function fetchChartData(offset) {
+        fetch(`/api/data-paginated?limit=${limit}&offset=${offset}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.length === 0 && offset > 0) {
+                    document.getElementById('prevBtn').disabled = true;
+                    return;
+                }
+
+                const labels      = data.map(row => formatLabel(row[0])).reverse();
+                const temperatures = data.map(row => row[1]).reverse();
+                const humidities  = data.map(row => row[2]).reverse();
+                const lightLevels = data.map(row => row[3]).reverse();
+
+                temperatureChart.data.labels = labels;
+                temperatureChart.data.datasets[0].data = temperatures;
+                temperatureChart.update();
+
+                humidityChart.data.labels = labels;
+                humidityChart.data.datasets[0].data = humidities;
+                humidityChart.update();
+
+                lightChart.data.labels = labels;
+                lightChart.data.datasets[0].data = lightLevels;
+                lightChart.update();
+
+                document.getElementById('prevBtn').disabled = data.length < limit;
+                document.getElementById('nextBtn').disabled = offset === 0;
+                document.getElementById('pageInfo').textContent = `Strona ${currentPage}`;
+            })
+            .catch(err => console.error('Błąd pobierania danych:', err));
+    }
+
+    window.addEventListener('load', () => fetchChartData(currentOffset));
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+        currentOffset += limit;
+        currentPage++;
+        fetchChartData(currentOffset);
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+        if (currentOffset >= limit) {
+            currentOffset -= limit;
+            currentPage--;
+            fetchChartData(currentOffset);
+        }
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => location.reload());
+</script>
+</body>
+</html>

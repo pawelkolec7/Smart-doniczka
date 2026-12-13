@@ -1,0 +1,841 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Monitorowania Roślin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --green-dark: #1a3a2a;
+            --green-mid: #2d6a4f;
+            --green-light: #52b788;
+            --green-pale: #b7e4c7;
+            --cream: #f8f4ec;
+            --sand: #e9e0d0;
+            --text: #1a1a1a;
+            --text-muted: #6b6b5e;
+            --accent: #d4a017;
+            --card-bg: rgba(255,255,255,0.85);
+            --shadow: 0 4px 24px rgba(26,58,42,0.10);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--cream);
+            color: var(--text);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse at 10% 0%, rgba(82,183,136,0.18) 0%, transparent 50%),
+                radial-gradient(ellipse at 90% 100%, rgba(45,106,79,0.12) 0%, transparent 50%);
+        }
+
+        header {
+            background: var(--green-dark);
+            padding: 18px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.18);
+        }
+        header .logo {
+            font-family: 'DM Serif Display', serif;
+            color: var(--green-pale);
+            font-size: 1.4rem;
+            letter-spacing: 0.01em;
+        }
+        header .logo span {
+            color: var(--green-light);
+        }
+        header .time-display {
+            color: var(--green-pale);
+            font-size: 0.85rem;
+            font-weight: 300;
+            opacity: 0.8;
+        }
+
+        .main-grid {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 36px 24px 60px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        /* --- Ikony Lucide --- */
+        svg.lucide {
+            display: inline-block;
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
+        .card h2 svg.lucide,
+        .btn svg.lucide {
+            width: 18px;
+            height: 18px;
+        }
+        .sensor-icon svg.lucide {
+            width: 32px;
+            height: 32px;
+        }
+        .fact-icon svg.lucide {
+            width: 36px;
+            height: 36px;
+        }
+        .btn-fact-refresh svg.lucide {
+            width: 14px;
+            height: 14px;
+            vertical-align: middle;
+        }
+
+        /* --- Sekcja tytułowa --- */
+        .page-title {
+            grid-column: 1 / -1;
+        }
+        .page-title h1 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 2.4rem;
+            color: var(--green-dark);
+            line-height: 1.15;
+        }
+        .page-title p {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin-top: 6px;
+            font-weight: 300;
+        }
+
+        /* --- Karty danych --- */
+        .sensors-row {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .sensor-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(82,183,136,0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .sensor-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(26,58,42,0.14);
+        }
+        .sensor-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--green-light);
+        }
+        .sensor-card.humidity::before { background: #4cc9f0; }
+        .sensor-card.light::before   { background: var(--accent); }
+
+        .sensor-icon {
+            line-height: 1;
+            color: var(--green-mid);
+        }
+        .sensor-card.humidity .sensor-icon { color: #4cc9f0; }
+        .sensor-card.light .sensor-icon    { color: var(--accent); }
+
+        .sensor-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+        }
+        .sensor-value {
+            font-family: 'DM Serif Display', serif;
+            font-size: 2.2rem;
+            color: var(--green-dark);
+            line-height: 1;
+        }
+        .sensor-value .unit {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            margin-left: 4px;
+        }
+        .sensor-time {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        /* --- Panel sterowania --- */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 28px 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(82,183,136,0.12);
+        }
+        .card h2 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.35rem;
+            color: var(--green-dark);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Podlewanie manualne */
+        .water-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .duration-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .duration-row label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .duration-row input[type=range] {
+            flex: 1;
+            accent-color: var(--green-mid);
+        }
+        .duration-row .dur-val {
+            font-weight: 600;
+            color: var(--green-mid);
+            min-width: 44px;
+            text-align: right;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 22px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.92rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.18s, transform 0.1s, box-shadow 0.18s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+            background: var(--green-mid);
+            color: #fff;
+        }
+        .btn-primary:hover { background: var(--green-dark); box-shadow: 0 4px 16px rgba(45,106,79,0.25); }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--green-light);
+            color: var(--green-mid);
+        }
+        .btn-outline:hover { background: var(--green-pale); }
+        .btn-danger {
+            background: #e63946;
+            color: #fff;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            border-radius: 7px;
+        }
+        .btn-danger:hover { background: #c1121f; }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            border-radius: 7px;
+        }
+        .btn-toggle {
+            background: var(--sand);
+            color: var(--text-muted);
+        }
+        .btn-toggle.active-toggle {
+            background: var(--green-pale);
+            color: var(--green-dark);
+        }
+
+        .status-msg {
+            font-size: 0.88rem;
+            color: var(--green-mid);
+            font-weight: 500;
+            min-height: 20px;
+            padding: 8px 12px;
+            background: rgba(82,183,136,0.1);
+            border-radius: 8px;
+            display: none;
+        }
+        .status-msg.visible { display: block; }
+
+        /* --- Harmonogram --- */
+        .schedule-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+            margin-bottom: 18px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .form-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+        }
+        .form-group input {
+            padding: 9px 12px;
+            border: 1.5px solid var(--sand);
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.92rem;
+            color: var(--text);
+            background: var(--cream);
+            transition: border-color 0.15s;
+            width: 100%;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--green-light);
+        }
+
+        .schedule-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .schedule-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--cream);
+            border-radius: 10px;
+            border: 1px solid var(--sand);
+            font-size: 0.88rem;
+        }
+        .schedule-item.inactive {
+            opacity: 0.5;
+        }
+        .schedule-time {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.15rem;
+            color: var(--green-dark);
+            min-width: 60px;
+        }
+        .schedule-dur {
+            color: var(--text-muted);
+            flex: 1;
+        }
+        .schedule-actions {
+            display: flex;
+            gap: 6px;
+        }
+        .no-schedule {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            font-style: italic;
+            text-align: center;
+            padding: 14px 0;
+        }
+
+        /* --- Gemini ciekawostka --- */
+        .fact-card {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-mid) 100%);
+            border-radius: 16px;
+            padding: 28px 32px;
+            box-shadow: 0 8px 32px rgba(26,58,42,0.18);
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .fact-card::before {
+            content: '🌿';
+            position: absolute;
+            right: -10px;
+            bottom: -20px;
+            font-size: 7rem;
+            opacity: 0.08;
+            line-height: 1;
+            pointer-events: none;
+        }
+        .fact-icon {
+            color: var(--green-pale);
+            flex-shrink: 0;
+            margin-top: 2px;
+            opacity: 0.9;
+        }
+        .fact-content {
+            flex: 1;
+        }
+        .fact-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--green-pale);
+            opacity: 0.7;
+            margin-bottom: 8px;
+        }
+        .fact-text {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.15rem;
+            color: #fff;
+            line-height: 1.55;
+            font-style: italic;
+        }
+        .fact-text.loading {
+            opacity: 0.5;
+            font-style: normal;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem;
+        }
+        .fact-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 14px;
+        }
+        .fact-source {
+            font-size: 0.72rem;
+            color: var(--green-pale);
+            opacity: 0.6;
+        }
+        .btn-fact-refresh {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.12);
+            color: var(--green-pale);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 6px 14px;
+            font-size: 0.78rem;
+            border-radius: 7px;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            transition: background 0.18s;
+        }
+        .btn-fact-refresh:hover { background: rgba(255,255,255,0.2); }
+
+        /* --- Linki nawigacji --- */
+        .nav-row {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+        }
+
+        @media (max-width: 700px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .sensors-row { grid-template-columns: 1fr; }
+            .fact-card { grid-column: 1; }
+            .nav-row { grid-column: 1; }
+            .schedule-form { grid-template-columns: 1fr 1fr; }
+            .schedule-form .btn { grid-column: 1 / -1; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">Flora<span>Watch</span></div>
+    <div class="time-display" id="headerTime"></div>
+</header>
+
+<div class="main-grid">
+
+    <!-- Tytuł -->
+    <div class="page-title">
+        <h1>System Monitorowania Roślin</h1>
+        <p>Automatyczna opieka nad roślinami</p>
+    </div>
+
+    <!-- Czujniki -->
+    <div class="sensors-row">
+        <div class="sensor-card temperature">
+            <span class="sensor-icon"><i data-lucide="thermometer"></i></span>
+            <span class="sensor-label">Temperatura</span>
+            <div class="sensor-value"><span id="temperature">-</span><span class="unit">°C</span></div>
+            <div class="sensor-time" id="timestamp">Ładowanie...</div>
+        </div>
+        <div class="sensor-card humidity">
+            <span class="sensor-icon"><i data-lucide="droplets"></i></span>
+            <span class="sensor-label">Wilgotność powietrza</span>
+            <div class="sensor-value"><span id="humidity">-</span><span class="unit">%</span></div>
+        </div>
+        <div class="sensor-card light">
+            <span class="sensor-icon"><i data-lucide="sun"></i></span>
+            <span class="sensor-label">Nasłonecznienie</span>
+            <div class="sensor-value"><span id="light">-</span><span class="unit">lux</span></div>
+        </div>
+    </div>
+
+    <!-- Panel podlewania manualnego -->
+    <div class="card">
+        <h2><i data-lucide="droplets"></i> Ręczne podlewanie</h2>
+        <div class="water-controls">
+            <div class="duration-row">
+                <label>Czas trwania:</label>
+                <input type="range" id="durationSlider" min="1" max="30" value="5" step="1">
+                <span class="dur-val"><span id="durationVal">5</span>s</span>
+            </div>
+            <button class="btn btn-primary" id="waterButton">
+                <i data-lucide="droplet"></i> Podlej teraz
+            </button>
+            <div class="status-msg" id="statusMessage"></div>
+        </div>
+    </div>
+
+    <!-- Nawigacja -->
+    <div class="card" style="display:flex;flex-direction:column;gap:12px;justify-content:center;">
+        <h2><i data-lucide="bar-chart-2"></i> Dane historyczne</h2>
+        <p style="color:var(--text-muted);font-size:0.9rem;font-weight:300;">Przeglądaj wykresy temperatury, wilgotności i nasłonecznienia z ostatnich dni.</p>
+        <button class="btn btn-outline" onclick="window.location.href='/charts'">
+            <i data-lucide="trending-up"></i> Zobacz wykresy
+        </button>
+        <button class="btn btn-outline" onclick="location.reload()">
+            <i data-lucide="refresh-cw"></i> Odśwież stronę
+        </button>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1; border-color: var(--accent);">
+        <h2><i data-lucide="settings"></i> Inteligentna Blokada (Czujnik Gleby)</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem; font-weight:300; margin-bottom: 15px;">
+            Konfiguracja automatycznego podlewania na podstawie czujnika wilgotności gleby. Zabezpiecza przed "przelaniem" oraz poparzeniem liści przez słońce.
+        </p>
+
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; padding:12px 16px; background:var(--cream); border-radius:10px; border:1px solid var(--sand);">
+            <label class="toggle-switch" style="position:relative; display:inline-block; width:46px; height:26px; flex-shrink:0;">
+                <input type="checkbox" id="soilMonitoringEnabled" style="opacity:0; width:0; height:0;">
+                <span class="toggle-slider" style="position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background:#ccc; border-radius:26px; transition:.3s;">
+                    <span style="position:absolute; content:''; height:20px; width:20px; left:3px; bottom:3px; background:white; border-radius:50%; transition:.3s; display:block;" id="toggleKnob"></span>
+                </span>
+            </label>
+            <div>
+                <div style="font-weight:600; font-size:0.9rem;" id="soilMonitorLabel">Monitoring gleby: włączony</div>
+                <div style="color:var(--text-muted); font-size:0.78rem;">Automatyczne sprawdzanie i podlewanie co zadany interwał</div>
+            </div>
+        </div>
+
+        <div class="schedule-form" style="grid-template-columns: 1fr 1fr 1fr auto;">
+            <div class="form-group">
+                <label>Opóźnienie po podlaniu (minuty)</label>
+                <input type="number" id="setCooldown" min="1" max="1440" placeholder="np. 30">
+            </div>
+            <div class="form-group">
+                <label>Zablokuj jeśli słońce powyżej (lux)</label>
+                <input type="number" id="setMaxLux" min="0" max="100000" placeholder="np. 4000">
+            </div>
+            <div class="form-group">
+                <label>Interwał sprawdzania (sekundy)</label>
+                <input type="number" id="setSoilInterval" min="1" max="3600" placeholder="np. 5">
+            </div>
+            <button class="btn btn-primary" onclick="saveSettings()" style="background: var(--accent); color: #fff;">
+                <i data-lucide="save"></i> Zapisz
+            </button>
+        </div>
+        <div class="status-msg" id="settingsStatus" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- Harmonogram podlewania -->
+    <div class="card" style="grid-column: 1 / -1;">
+        <h2><i data-lucide="clock"></i> Harmonogram podlewania</h2>
+
+        <div class="schedule-form">
+            <div class="form-group">
+                <label>Godzina</label>
+                <input type="number" id="schHour" min="0" max="23" value="8" placeholder="0–23">
+            </div>
+            <div class="form-group">
+                <label>Minuta</label>
+                <input type="number" id="schMinute" min="0" max="59" value="0" placeholder="0–59">
+            </div>
+            <div class="form-group">
+                <label>Czas (sekundy)</label>
+                <input type="number" id="schDuration" min="1" max="60" value="5" placeholder="1–60">
+            </div>
+            <button class="btn btn-primary" onclick="addSchedule()">
+                <i data-lucide="plus"></i> Dodaj
+            </button>
+        </div>
+
+        <div class="schedule-list" id="scheduleList">
+            <div class="no-schedule">Ładowanie harmonogramu...</div>
+        </div>
+        <div class="status-msg" id="scheduleStatus" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- Gemini: Czy wiesz, że... -->
+    <div class="fact-card">
+        <div class="fact-icon"><i data-lucide="sprout"></i></div>
+        <div class="fact-content">
+            <div class="fact-label">Czy wiesz, że... • Powered by Gemini</div>
+            <div class="fact-text loading" id="factText">Pobieranie ciekawostki o roślinach...</div>
+            <div class="fact-footer">
+                <span class="fact-source">Generowane przez Google Gemini AI</span>
+                <button class="btn-fact-refresh" onclick="fetchFact()">
+                    <i data-lucide="refresh-cw"></i> Nowa ciekawostka
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nawigacja dolna -->
+    <div class="nav-row">
+        <span style="color:var(--text-muted);font-size:0.8rem;align-self:center;">
+            Dane odświeżane automatycznie co 3 sekundy
+        </span>
+    </div>
+
+</div>
+
+<script>
+    // --- Zegar w nagłówku ---
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('headerTime').textContent =
+            now.toLocaleDateString('pl-PL', {weekday:'long', day:'numeric', month:'long'}) +
+            ' • ' + now.toLocaleTimeString('pl-PL');
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // --- Slider czasu podlewania ---
+    const slider = document.getElementById('durationSlider');
+    const durVal = document.getElementById('durationVal');
+    slider.addEventListener('input', () => { durVal.textContent = slider.value; });
+
+    // --- Pobieranie danych z czujników ---
+    function fetchLatestData() {
+        fetch('/latest-data')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('temperature').textContent =
+                    data.temperature !== null && data.temperature !== undefined
+                        ? parseFloat(data.temperature).toFixed(1) : '-';
+                document.getElementById('humidity').textContent =
+                    data.humidity !== null && data.humidity !== undefined
+                        ? parseFloat(data.humidity).toFixed(1) : '-';
+                document.getElementById('light').textContent =
+                    data.light_level !== null && data.light_level !== undefined
+                        ? Math.round(data.light_level) : '-';
+                if (data.timestamp) {
+                    const d = new Date(data.timestamp);
+                    document.getElementById('timestamp').textContent =
+                        'Ostatni odczyt: ' + d.toLocaleTimeString('pl-PL');
+                }
+            })
+            .catch(() => {});
+    }
+
+    // --- Ręczne podlewanie ---
+    function showStatus(id, msg, duration = 4000) {
+        const el = document.getElementById(id);
+        el.textContent = msg;
+        el.classList.add('visible');
+        setTimeout(() => el.classList.remove('visible'), duration);
+    }
+
+    document.getElementById('waterButton').addEventListener('click', function () {
+        const dur = parseInt(slider.value);
+        this.disabled = true;
+        this.innerHTML = '<i data-lucide="loader"></i> Podlewanie...';
+        lucide.createIcons({ nodes: [this] });
+        fetch('/api/water', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({duration: dur})
+        })
+        .then(r => r.json())
+        .then(data => {
+            showStatus('statusMessage', '✅ ' + data.message);
+        })
+        .catch(() => showStatus('statusMessage', '❌ Błąd połączenia'))
+        .finally(() => {
+            setTimeout(() => {
+                this.disabled = false;
+                this.innerHTML = '<i data-lucide="droplet"></i> Podlej teraz';
+                lucide.createIcons({ nodes: [this] });
+            }, dur * 1000 + 500);
+        });
+    });
+
+    // --- Harmonogram ---
+    function fetchSchedule() {
+        fetch('/api/schedule')
+            .then(r => r.json())
+            .then(renderSchedule)
+            .catch(() => {});
+    }
+
+    function renderSchedule(items) {
+        const list = document.getElementById('scheduleList');
+        if (!items || items.length === 0) {
+            list.innerHTML = '<div class="no-schedule">Brak wpisów. Dodaj pierwszą godzinę podlewania powyżej.</div>';
+            return;
+        }
+        list.innerHTML = items.map(item => `
+            <div class="schedule-item ${item.active ? '' : 'inactive'}" id="sch-${item.id}">
+                <span class="schedule-time">${String(item.hour).padStart(2,'0')}:${String(item.minute).padStart(2,'0')}</span>
+                <span class="schedule-dur">przez ${item.duration}s</span>
+                <div class="schedule-actions">
+                    <button class="btn btn-sm btn-toggle ${item.active ? 'active-toggle' : ''}"
+                        onclick="toggleSchedule(${item.id})">
+                        <i data-lucide="${item.active ? 'check-circle' : 'pause-circle'}"></i>
+                        ${item.active ? 'Aktywny' : 'Wyłączony'}
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteSchedule(${item.id})">
+                        <i data-lucide="trash-2"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+        lucide.createIcons({ nodes: [list] });
+    }
+
+    function addSchedule() {
+        const hour = parseInt(document.getElementById('schHour').value);
+        const minute = parseInt(document.getElementById('schMinute').value);
+        const duration = parseInt(document.getElementById('schDuration').value);
+
+        if (isNaN(hour) || isNaN(minute) || isNaN(duration)) {
+            showStatus('scheduleStatus', '❌ Uzupełnij wszystkie pola');
+            return;
+        }
+
+        fetch('/api/schedule', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({hour, minute, duration})
+        })
+        .then(r => r.json())
+        .then(data => {
+            showStatus('scheduleStatus', '✅ ' + data.message);
+            fetchSchedule();
+        })
+        .catch(() => showStatus('scheduleStatus', '❌ Błąd'));
+    }
+
+    function deleteSchedule(id) {
+        fetch(`/api/schedule/${id}`, {method: 'DELETE'})
+            .then(() => fetchSchedule())
+            .catch(() => {});
+    }
+
+    function toggleSchedule(id) {
+        fetch(`/api/schedule/${id}/toggle`, {method: 'POST'})
+            .then(() => fetchSchedule())
+            .catch(() => {});
+    }
+
+    // --- Gemini: ciekawostka ---
+    function fetchFact() {
+        const el = document.getElementById('factText');
+        el.textContent = 'Generowanie ciekawostki...';
+        el.classList.add('loading');
+        fetch('/api/plant-fact')
+            .then(r => r.json())
+            .then(data => {
+                el.textContent = data.fact;
+                el.classList.remove('loading');
+            })
+            .catch(() => {
+                el.textContent = 'Nie udało się pobrać ciekawostki. Sprawdź klucz API Gemini.';
+                el.classList.remove('loading');
+            });
+    }
+
+    // --- Toggle styling ---
+    const soilToggle = document.getElementById('soilMonitoringEnabled');
+    const toggleKnob = document.getElementById('toggleKnob');
+    const soilLabel = document.getElementById('soilMonitorLabel');
+    const toggleSlider = soilToggle.nextElementSibling;
+
+    function updateToggleStyle(enabled) {
+        toggleSlider.style.background = enabled ? 'var(--green-mid)' : '#ccc';
+        toggleKnob.style.transform = enabled ? 'translateX(20px)' : 'translateX(0)';
+        soilLabel.textContent = 'Monitoring gleby: ' + (enabled ? 'włączony' : 'wyłączony');
+    }
+
+    soilToggle.addEventListener('change', () => updateToggleStyle(soilToggle.checked));
+
+    // --- Ustawienia Automatyzacji ---
+    function fetchSettings() {
+        fetch('/api/settings')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('setCooldown').value = data.cooldown_minutes;
+                document.getElementById('setMaxLux').value = data.max_lux;
+                document.getElementById('setSoilInterval').value = data.soil_check_interval_seconds ?? 5;
+                soilToggle.checked = data.soil_monitoring_enabled !== false;
+                updateToggleStyle(soilToggle.checked);
+            })
+            .catch(() => {});
+    }
+
+    function saveSettings() {
+        const cooldown = parseInt(document.getElementById('setCooldown').value);
+        const maxLux = parseInt(document.getElementById('setMaxLux').value);
+        const interval = parseInt(document.getElementById('setSoilInterval').value);
+        const enabled = soilToggle.checked;
+
+        if (isNaN(cooldown) || isNaN(maxLux) || isNaN(interval)) {
+            showStatus('settingsStatus', '❌ Wprowadź poprawne wartości liczbowe');
+            return;
+        }
+
+        fetch('/api/settings', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                cooldown_minutes: cooldown,
+                max_lux: maxLux,
+                soil_check_interval_seconds: interval,
+                soil_monitoring_enabled: enabled,
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            showStatus('settingsStatus', '✅ ' + data.message);
+        })
+        .catch(() => showStatus('settingsStatus', '❌ Błąd zapisu'));
+    }
+
+    // --- Inicjalizacja ---
+    window.onload = function () {
+        lucide.createIcons();
+        fetchLatestData();
+        fetchSchedule();
+        fetchFact();
+        fetchSettings();
+        setInterval(fetchLatestData, 3000);
+    };
+</script>
+
+</body>
+</html>
